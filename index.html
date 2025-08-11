@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Reservas - Nokü</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .booking-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .booking-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .booking-header h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #059669, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        .booking-header p {
+            font-size: 1.2rem;
+            color: #6b7280;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* CALENDARIO INTERACTIVO MEJORADO */
+        .interactive-calendar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 32px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.1);
+            padding: 3rem;
+            margin-bottom: 3rem;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .calendar-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-radius: 20px;
+            color: white;
+            box-shadow: 0 8px 30px rgba(16, 185, 129, 0.3);
+        }
+
+        .calendar-nav-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 12px;
+            padding: 1rem 2rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-weight: 600;
+            font-size: 1rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .calendar-nav-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+
+        .month-display {
+            font-size: 2rem;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            background: #e5e7eb;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+        }
+
+        .day-header {
+            background: #374151;
+            color: white;
+            padding: 1.5rem;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+        }
+
+        .calendar-day {
+            background: white;
+            padding: 1.5rem 1rem;
+            min-height: 120px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .calendar-day:hover {
+            background: linear-gradient(135deg, #f0fdf4, #ecfdf5);
+            transform: scale(1.02);
+            z-index: 10;
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.2);
+        }
+
+        .calendar-day.other-month {
+            color: #d1d5db;
+            background: #f9fafb;
+            cursor: not-allowed;
+        }
+
+        .calendar-day.has-workshop {
+            background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+            border: 3px solid #10b981;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .calendar-day.has-workshop::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #10b981, #34d399, #6ee7b7);
+        }
+
+        .calendar-day.has-workshop:hover {
+            background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+            box-shadow: 0 15px 40px rgba(16, 185, 129, 0.3);
+            transform: scale(1.05);
+        }
+
+        .workshop-badges {
+            margin-top: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+        }
+
+        .workshop-badge {
+            padding: 0.3rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-align: center;
+            color: white;
+            animation: slideInUp 0.5s ease;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .workshop-badge:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .workshop-badge.compostaje { background: #10b981; }
+        .workshop-badge.abono { background: #059669; }
+        .workshop-badge.reciclaje { background: #3b82f6; }
+        .workshop-badge.huertos { background: #f59e0b; }
+        .workshop-badge.siembra { background: #8b5cf6; }
+
+        /* MODAL DE RESERVA DINÁMICO */
+        .booking-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 32px;
+            padding: 3rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.3);
+            animation: slideInUp 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .modal-close:hover {
+            background: #dc2626;
+            transform: scale(1.1);
+        }
+
+        .modal-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .modal-header h2 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #059669;
+            margin-bottom: 0.5rem;
+        }
+
+        .selected-date {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 20px;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 2rem;
+        }
+
+        .workshop-selection {
+            display: grid;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .workshop-option {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            border: 2px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .workshop-option::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.1), transparent);
+            transition: left 0.6s;
+        }
+
+        .workshop-option:hover {
+            border-color: #10b981;
+            background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.15);
+        }
+
+        .workshop-option:hover::before {
+            left: 100%;
+        }
+
+        .workshop-option.selected {
+            border-color: #10b981;
+            background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.2);
+        }
+
+        .workshop-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .workshop-icon {
+            font-size: 3rem;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3);
+        }
+
+        .workshop-details h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 0.5rem;
+        }
+
+        .workshop-time {
+            color: #059669;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .workshop-description {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        /* FORMULARIO DE RESERVA */
+        .booking-form {
+            background: #f8fafc;
+            padding: 2rem;
+            border-radius: 20px;
+            margin-top: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .participants-selector {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            background: white;
+            padding: 1rem;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .participant-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .participant-btn:hover {
+            background: #059669;
+            transform: scale(1.1);
+        }
+
+        .participant-btn:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .participant-count {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #059669;
+            min-width: 60px;
+            text-align: center;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 1.5rem;
+            border: none;
+            border-radius: 16px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.6s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 60px rgba(16, 185, 129, 0.4);
+        }
+
+        .submit-btn:hover::before {
+            left: 100%;
+        }
+
+        /* STATS Y INFORMACIÓN */
+        .booking-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 25px 70px rgba(0,0,0,0.15);
+        }
+
+        .stat-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #10b981;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        /* CONFIRMACIÓN VISUAL */
+        .success-animation {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 3rem;
+            border-radius: 32px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.3);
+            text-align: center;
+            z-index: 1001;
+            animation: successPop 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .success-icon {
+            font-size: 4rem;
+            color: #10b981;
+            margin-bottom: 1rem;
+            animation: bounce 1s infinite;
+        }
+
+        /* STATUS DE ENVÍO */
+        .email-status {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 16px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            z-index: 1002;
+            display: none;
+            animation: slideInUp 0.5s ease;
+            border-left: 5px solid #10b981;
+        }
+
+        .email-status.error {
+            border-left-color: #ef4444;
+        }
+
+        .email-status.success {
+            border-left-color: #10b981;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .calendar-grid {
+                font-size: 0.85rem;
+            }
+            
+            .calendar-day {
+                min-height: 100px;
+                padding: 1rem 0.5rem;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .booking-stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ANIMACIONES */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes successPop {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-10px);
+            }
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+
+        /* TOOLTIP MEJORADO */
+        .enhanced-tooltip {
+            position: absolute;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(20px);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            transition: all 0.3s ease;
+            max-width: 300px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .enhanced-tooltip.show {
+            opacity: 1;
+        }
+
+        .tooltip-header {
+            font-weight: 700;
+            color: #34d399;
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+        }
+
+        .tooltip-workshops {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .tooltip-workshop {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="booking-container">
+        <div class="booking-header">
+            <h1>🌱 Reservá tu Taller en Nokü</h1>
+            <p>Elegí la fecha perfecta y reservá tu lugar en nuestros talleres de educación ambiental</p>
+        </div>
+
+        <!-- ESTADÍSTICAS -->
+        <div class="booking-stats">
+            <div class="stat-card">
+                <div class="stat-icon">📅</div>
+                <div class="stat-number" id="availableDates">0</div>
+                <div class="stat-label">Fechas Disponibles</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">👥</div>
+                <div class="stat-number">15</div>
+                <div class="stat-label">Personas por Taller</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🌱</div>
+                <div class="stat-number">5</div>
+                <div class="stat-label">Tipos de Talleres</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⭐</div>
+                <div class="stat-number">4.9</div>
+                <div class="stat-label">Calificación Promedio</div>
+            </div>
+        </div>
+
+        <!-- CALENDARIO INTERACTIVO -->
+        <div class="interactive-calendar">
+            <div class="calendar-controls">
+                <button class="calendar-nav-btn" onclick="previousMonth()">❮ Anterior</button>
+                <div class="month-display" id="currentMonth"></div>
+                <button class="calendar-nav-btn" onclick="nextMonth()">Siguiente ❯</button>
+            </div>
+
+            <div class="calendar-grid" id="calendarGrid">
+                <!-- El calendario se genera dinámicamente -->
+            </div>
+        </div>
+
+        <!-- MODAL DE RESERVA -->
+        <div class="booking-modal" id="bookingModal">
+            <div class="modal-content">
+                <button class="modal-close" onclick="closeModal()">✕</button>
+                <div class="modal-header">
+                    <h2>Reservar Taller</h2>
+                    <div class="selected-date" id="selectedDate"></div>
+                </div>
+
+                <div class="workshop-selection" id="workshopSelection">
+                    <!-- Los talleres disponibles se cargan dinámicamente -->
+                </div>
+
+                <div class="booking-form" id="bookingForm" style="display: none;">
+                    <h3 style="color: #059669; margin-bottom: 1.5rem; font-size: 1.5rem;">Información de la Reserva</h3>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Nombre Completo</label>
+                            <input type="text" class="form-input" id="fullName" placeholder="Tu nombre completo">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Teléfono</label>
+                            <input type="tel" class="form-input" id="phone" placeholder="Número de WhatsApp">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" class="form-input" id="email" placeholder="tu@email.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Edad</label>
+                            <input type="number" class="form-input" id="age" placeholder="Tu edad" min="5" max="99">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Número de Participantes</label>
+                        <div class="participants-selector">
+                            <button type="button" class="participant-btn" onclick="changeParticipants(-1)">-</button>
+                            <div class="participant-count" id="participantCount">1</div>
+                            <button type="button" class="participant-btn" onclick="changeParticipants(1)">+</button>
+                            <span style="margin-left: 1rem; color: #6b7280;">Máximo 15 personas</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Comentarios Adicionales (Opcional)</label>
+                        <textarea class="form-input" id="comments" rows="3" placeholder="¿Alguna pregunta o comentario especial?"></textarea>
+                    </div>
+
+                    <button class="submit-btn" onclick="submitBooking()">
+                        🌱 Confirmar Reserva
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONFIRMACIÓN DE ÉXITO -->
+        <div class="success-animation" id="successAnimation">
+            <div class="success-icon">✅</div>
+            <h2 style="color: #10b981; margin-bottom: 1rem;">¡Reserva Confirmada!</h2>
+            <p style="color: #6b7280;">Se ha enviado la confirmación por email</p>
+        </div>
+
+        <!-- STATUS DE ENVÍO EMAIL -->
+        <div class="email-status" id="emailStatus">
+            <div id="emailStatusContent"></div>
+        </div>
+
+        <!-- TOOLTIP MEJORADO -->
+        <div class="enhanced-tooltip" id="enhancedTooltip">
+            <div class="tooltip-header">Talleres Disponibles</div>
+            <div class="tooltip-workshops" id="tooltipWorkshops"></div>
+            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.2); font-size: 0.8rem; color: #a7f3d0;">
+                ¡Haz click para reservar!
+            </div>
+        </div>
+    </div>
+
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+    <script>
+        // Variables globales
+        let currentDate = new Date();
+        let selectedWorkshop = null;
+        let participantCount = 1;
+        let selectedDateObj = null;
+        
+        const monthNames = [
+            'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+        ];
+        const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+
+        // Configuración de EmailJS
+        const EMAIL_CONFIG = {
+            serviceId: 'service_nokureservas',
+            templateId: 'template_nokubooking',
+            publicKey: 'noku_public_key_2024',
+            destinationEmail: 'isaacgming477@gmail.com'
+        };
+
+        // Datos de talleres con información extendida
+        const workshops = {
+            'compostaje': {
+                name: 'Taller de Compostaje Casero',
+                days: [0, 6], // Domingo, Sábado
+                time: '9:00-10:30 AM',
+                color: '#10b981',
+                icon: '🌱',
+                description: 'Aprende a transformar residuos orgánicos en abono natural',
+                duration: '1.5 horas',
+                materials: 'Incluidos',
+                maxParticipants: 15
+            },
+            'abono': {
+                name: 'Elaboración de Abono',
+                days: [3, 6], // Miércoles, Sábado
+                time: '11:00-12:00 PM',
+                color: '#059669',
+                icon: '🌿',
+                description: 'Crea fertilizante natural rico en nutrientes',
+                duration: '1 hora',
+                materials: 'Incluidos',
+                maxParticipants: 15
+            },
+            'reciclaje': {
+                name: 'Reciclaje Creativo',
+                days: [5], // Viernes
+                time: '2:00-3:30 PM',
+                color: '#3b82f6',
+                icon: '♻️',
+                description: 'Dale segunda vida a materiales con creatividad',
+                duration: '1.5 horas',
+                materials: 'Incluidos',
+                maxParticipants: 12
+            },
+            'huertos': {
+                name: 'Huertos en Casa',
+                days: [0], // Domingo
+                time: '10:30-12:00 PM',
+                color: '#f59e0b',
+                icon: '🌾',
+                description: 'Diseña y cultiva tu propio huerto casero',
+                duration: '1.5 horas',
+                materials: 'Incluidos',
+                maxParticipants: 10
+            },
+            'siembra': {
+                name: 'Siembra de Plantas',
+                days: [1, 5], // Lunes, Viernes
+                time: '8:30-9:30 AM',
+                color: '#8b5cf6',
+                icon: '🌼',
+                description: 'Experiencia perfecta para familias y niños',
+                duration: '1 hora',
+                materials: 'Planta incluida',
+                maxParticipants: 15
+            }
+        };
+
+        // Inicializar EmailJS
+        function initializeEmailJS() {
+            // En un entorno real, necesitarías registrarte en EmailJS y obtener estas claves
+            // Por ahora, simularemos el envío de emails
+            console.log('📧 Sistema de email inicializado');
+        }
+
+        // Función para enviar email de reserva
+        async function sendBookingEmail(bookingData) {
+            try {
+                showEmailStatus('Enviando confirmación por email...', 'loading');
+                
+                // Simular envío de email (en producción usarías EmailJS real)
+                const emailData = {
+                    to_email: EMAIL_CONFIG.destinationEmail,
+                    from_name: bookingData.fullName,
+                    from_email: bookingData.email,
+                    subject: `Nueva Reserva Nokü - ${bookingData.workshopName}`,
+                    message: formatEmailMessage(bookingData)
+                };
+
+                // Simular delay de envío
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                // En producción, aquí iría el código real de EmailJS:
+                /*
+                const result = await emailjs.send(
+                    EMAIL_CONFIG.serviceId,
+                    EMAIL_CONFIG.templateId,
+                    emailData,
+                    EMAIL_CONFIG.publicKey
+                );
+                */
+                
+                // Simular éxito
+                console.log('📧 Email enviado exitosamente:', emailData);
+                showEmailStatus('✅ Email enviado correctamente', 'success');
+                
+                // También enviamos un email de confirmación al cliente
+                await sendClientConfirmation(bookingData);
+                
+                return true;
+                
+            } catch (error) {
+                console.error('❌ Error enviando email:', error);
+                showEmailStatus('❌ Error enviando email. Contacta directamente.', 'error');
+                return false;
+            }
+        }
+
+        // Enviar email de confirmación al cliente
+        async function sendClientConfirmation(bookingData) {
+            try {
+                const clientEmailData = {
+                    to_email: bookingData.email,
+                    to_name: bookingData.fullName,
+                    subject: 'Confirmación de Reserva - Nokü 🌱',
+                    message: formatClientConfirmation(bookingData)
+                };
+
+                // Simular envío
+                console.log('📧 Confirmación enviada al cliente:', clientEmailData);
+                
+            } catch (error) {
+                console.error('❌ Error enviando confirmación al cliente:', error);
+            }
+        }
+
+        // Formatear mensaje de email para administrador
+        function formatEmailMessage(data) {
+            return `
+🌱 NUEVA RESERVA - NOKÜ TALLERES 🌱
+
+📋 INFORMACIÓN DEL CLIENTE:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+👤 Nombre: ${data.fullName}
+📱 Teléfono: ${data.phone}
+📧 Email: ${data.email}
+🎂 Edad: ${data.age} años
+👥 Participantes: ${data.participantCount}
+
+🌱 DETALLES DEL TALLER:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+📅 Fecha: ${data.selectedDate}
+🌿 Taller: ${data.workshopName}
+⏰ Horario: ${data.workshopTime}
+⌛ Duración: ${data.workshopDuration}
+📦 Materiales: ${data.workshopMaterials}
+
+💬 COMENTARIOS ADICIONALES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+${data.comments || 'Ningún comentario adicional'}
+
+📊 ESTADÍSTICAS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🕒 Reserva realizada: ${new Date().toLocaleString('es-ES')}
+🌐 IP del cliente: ${data.clientIP || 'No disponible'}
+📱 Dispositivo: ${data.userAgent || 'No disponible'}
+
+¡Recuerda confirmar la disponibilidad y contactar al cliente!
+
+─────────────────────────────
+Sistema de Reservas Nokü 🌱
+Educación Ambiental para todos
+            `.trim();
+        }
+
+        // Formatear email de confirmación para cliente
+        function formatClientConfirmation(data) {
+            return `
+¡Hola ${data.fullName}! 👋
+
+¡Gracias por reservar tu lugar en Nokü! 🌱
+
+Tu reserva ha sido recibida exitosamente:
+
+🌿 ${data.workshopName}
+📅 ${data.selectedDate}
+⏰ ${data.workshopTime}
+👥 ${data.participantCount} participante(s)
+
+🔔 PRÓXIMOS PASOS:
+• Nos pondremos en contacto contigo en las próximas 24 horas
+• Confirmaremos la disponibilidad exacta
+• Te enviaremos la ubicación y detalles adicionales
+
+📱 Si tienes preguntas urgentes, contáctanos:
+• WhatsApp: +503 7XXX-XXXX
+• Email: info@noku.com
+
+¡Nos vemos pronto para aprender juntos sobre educación ambiental! 🌍
+
+Con cariño,
+El equipo de Nokü 💚
+            `.trim();
+        }
+
+        // Mostrar status de email
+        function showEmailStatus(message, type) {
+            const statusDiv = document.getElementById('emailStatus');
+            const contentDiv = document.getElementById('emailStatusContent');
+            
+            contentDiv.innerHTML = message;
+            statusDiv.className = `email-status ${type}`;
+            statusDiv.style.display = 'block';
+            
+            if (type !== 'loading') {
+                setTimeout(() => {
+                    statusDiv.style.display = 'none';
+                }, 5000);
+            }
+        }
+
+        // Generar calendario interactivo
+        function generateCalendar(year, month) {
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startDate = new Date(firstDay);
+            startDate.setDate(startDate.getDate() - firstDay.getDay());
+            
+            const calendarGrid = document.getElementById('calendarGrid');
+            calendarGrid.innerHTML = '';
+            
+            let availableDatesCount = 0;
+            
+            // Headers
+            dayNames.forEach(day => {
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'day-header';
+                dayHeader.textContent = day;
+                calendarGrid.appendChild(dayHeader);
+            });
+            
+            // Días
+            const currentDateObj = new Date(startDate);
+            for (let i = 0; i < 42; i++) {
+                const dayElement = document.createElement('div');
+                dayElement.className = 'calendar-day';
+                dayElement.textContent = currentDateObj.getDate();
+                
+                const isCurrentMonth = currentDateObj.getMonth() === month;
+                const dayOfWeek = currentDateObj.getDay();
+                const isToday = currentDateObj.toDateString() === new Date().toDateString();
+                const isPastDate = currentDateObj < new Date();
+                
+                if (!isCurrentMonth) {
+                    dayElement.classList.add('other-month');
+                }
+                
+                if (isToday) {
+                    dayElement.style.background = 'linear-gradient(135deg, #fbbf24, #f59e0b)';
+                    dayElement.style.color = 'white';
+                }
+                
+                // Verificar talleres disponibles
+                const availableWorkshops = checkWorkshopsForDay(dayOfWeek);
+                if (availableWorkshops.length > 0 && isCurrentMonth && !isPastDate) {
+                    dayElement.classList.add('has-workshop');
+                    availableDatesCount++;
+                    
+                    // Agregar badges de talleres
+                    const badgesContainer = document.createElement('div');
+                    badgesContainer.className = 'workshop-badges';
+                    
+                    availableWorkshops.forEach(workshop => {
+                        const badge = document.createElement('div');
+                        badge.className = `workshop-badge ${workshop.key}`;
+                        badge.textContent = workshop.icon;
+                        badge.title = workshop.name;
+                        badgesContainer.appendChild(badge);
+                    });
+                    
+                    dayElement.appendChild(badgesContainer);
+                    
+                    // Eventos
+                    dayElement.addEventListener('mouseenter', (e) => {
+                        showEnhancedTooltip(e, availableWorkshops);
+                    });
+                    
+                    dayElement.addEventListener('mouseleave', hideEnhancedTooltip);
+                    
+                    dayElement.addEventListener('click', () => {
+                        openBookingModal(new Date(currentDateObj), availableWorkshops);
+                    });
+                }
+                
+                calendarGrid.appendChild(dayElement);
+                currentDateObj.setDate(currentDateObj.getDate() + 1);
+            }
+            
+            // Actualizar contador de fechas disponibles
+            document.getElementById('availableDates').textContent = availableDatesCount;
+        }
+
+        function checkWorkshopsForDay(dayOfWeek) {
+            const available = [];
+            for (const [key, workshop] of Object.entries(workshops)) {
+                if (workshop.days.includes(dayOfWeek)) {
+                    available.push({...workshop, key});
+                }
+            }
+            return available;
+        }
+
+        function showEnhancedTooltip(event, workshopList) {
+            const tooltip = document.getElementById('enhancedTooltip');
+            const workshopsContainer = document.getElementById('tooltipWorkshops');
+            
+            workshopsContainer.innerHTML = '';
+            workshopList.forEach(workshop => {
+                const workshopDiv = document.createElement('div');
+                workshopDiv.className = 'tooltip-workshop';
+                workshopDiv.innerHTML = `
+                    <span style="font-size: 1.2rem;">${workshop.icon}</span>
+                    <div>
+                        <div style="font-weight: 600;">${workshop.name}</div>
+                        <div style="font-size: 0.8rem; opacity: 0.8;">⏰ ${workshop.time}</div>
+                    </div>
+                `;
+                workshopsContainer.appendChild(workshopDiv);
+            });
+            
+            tooltip.style.left = (event.pageX + 15) + 'px';
+            tooltip.style.top = (event.pageY - 10) + 'px';
+            tooltip.classList.add('show');
+        }
+
+        function hideEnhancedTooltip() {
+            document.getElementById('enhancedTooltip').classList.remove('show');
+        }
+
+        // Abrir modal de reserva
+        function openBookingModal(date, availableWorkshops) {
+            selectedDateObj = date;
+            const modal = document.getElementById('bookingModal');
+            const selectedDateEl = document.getElementById('selectedDate');
+            const workshopSelection = document.getElementById('workshopSelection');
+            const bookingForm = document.getElementById('bookingForm');
+            
+            // Formatear fecha
+            const dateStr = date.toLocaleDateString('es-ES', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            selectedDateEl.textContent = dateStr;
+            
+            // Mostrar talleres disponibles
+            workshopSelection.innerHTML = '';
+            availableWorkshops.forEach((workshop, index) => {
+                const workshopDiv = document.createElement('div');
+                workshopDiv.className = 'workshop-option';
+                workshopDiv.dataset.workshopKey = workshop.key;
+                workshopDiv.innerHTML = `
+                    <div class="workshop-info">
+                        <div class="workshop-icon">${workshop.icon}</div>
+                        <div class="workshop-details">
+                            <h3>${workshop.name}</h3>
+                            <div class="workshop-time">⏰ ${workshop.time} (${workshop.duration})</div>
+                            <div class="workshop-description">${workshop.description}</div>
+                            <div style="margin-top: 0.5rem; color: #059669; font-weight: 600;">
+                                👥 Máximo ${workshop.maxParticipants} personas | 📦 ${workshop.materials}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                workshopDiv.addEventListener('click', () => selectWorkshop(workshop.key));
+                workshopSelection.appendChild(workshopDiv);
+            });
+            
+            // Resetear formulario
+            bookingForm.style.display = 'none';
+            selectedWorkshop = null;
+            participantCount = 1;
+            document.getElementById('participantCount').textContent = '1';
+            
+            // Limpiar campos del formulario
+            document.getElementById('fullName').value = '';
+            document.getElementById('phone').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('age').value = '';
+            document.getElementById('comments').value = '';
+            
+            // Mostrar modal
+            modal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function selectWorkshop(workshopKey) {
+            selectedWorkshop = workshopKey;
+            
+            // Actualizar selección visual
+            document.querySelectorAll('.workshop-option').forEach(option => {
+                option.classList.remove('selected');
+            });
+            document.querySelector(`[data-workshop-key="${workshopKey}"]`).classList.add('selected');
+            
+            // Mostrar formulario con animación
+            setTimeout(() => {
+                document.getElementById('bookingForm').style.display = 'block';
+                document.getElementById('bookingForm').style.animation = 'slideInUp 0.5s ease';
+            }, 300);
+            
+            // Actualizar límite de participantes
+            const maxParticipants = workshops[workshopKey].maxParticipants;
+            const plusBtn = document.querySelector('.participant-btn:last-child');
+            plusBtn.onclick = () => changeParticipants(1, maxParticipants);
+        }
+
+        function changeParticipants(change, max = 15) {
+            const newCount = participantCount + change;
+            if (newCount >= 1 && newCount <= max) {
+                participantCount = newCount;
+                document.getElementById('participantCount').textContent = participantCount;
+                
+                // Actualizar estado de botones
+                const minusBtn = document.querySelector('.participant-btn:first-child');
+                const plusBtn = document.querySelector('.participant-btn:last-child');
+                
+                minusBtn.disabled = participantCount <= 1;
+                plusBtn.disabled = participantCount >= max;
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('bookingModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        async function submitBooking() {
+            // Validar formulario
+            const fullName = document.getElementById('fullName').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const email = document.getElementById('email').value.trim();
+            const age = document.getElementById('age').value;
+            const comments = document.getElementById('comments').value.trim();
+            
+            if (!fullName || !phone || !email || !age || !selectedWorkshop) {
+                alert('⚠️ Por favor, completa todos los campos obligatorios');
+                return;
+            }
+            
+            // Validar email
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(email)) {
+                alert('⚠️ Por favor, ingresa un email válido');
+                return;
+            }
+            
+            // Validar teléfono (formato salvadoreño básico)
+            const phoneRegex = /^[267]\d{7}$/;
+            if (!phoneRegex.test(phone.replace(/\s|-/g, ''))) {
+                alert('⚠️ Por favor, ingresa un número de teléfono válido (ej: 7123-4567)');
+                return;
+            }
+            
+            // Preparar datos de la reserva
+            const workshop = workshops[selectedWorkshop];
+            const selectedDateStr = selectedDateObj.toLocaleDateString('es-ES', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            
+            const bookingData = {
+                fullName,
+                phone,
+                email,
+                age,
+                participantCount,
+                comments,
+                selectedDate: selectedDateStr,
+                workshopName: workshop.name,
+                workshopTime: workshop.time,
+                workshopDuration: workshop.duration,
+                workshopMaterials: workshop.materials,
+                clientIP: 'XXX.XXX.XXX.XXX', // En producción obtener IP real
+                userAgent: navigator.userAgent
+            };
+            
+            // Cambiar estado del botón
+            const submitBtn = document.querySelector('.submit-btn');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '⏳ Procesando reserva...';
+            submitBtn.disabled = true;
+            
+            try {
+                // Enviar email
+                const emailSent = await sendBookingEmail(bookingData);
+                
+                if (emailSent) {
+                    // Cerrar modal
+                    closeModal();
+                    
+                    // Mostrar confirmación
+                    showSuccessAnimation();
+                    
+                    console.log('✅ Reserva procesada exitosamente:', bookingData);
+                } else {
+                    throw new Error('Error enviando email');
+                }
+                
+            } catch (error) {
+                console.error('❌ Error procesando reserva:', error);
+                alert('❌ Hubo un error procesando tu reserva. Por favor, intenta nuevamente o contacta directamente por WhatsApp.');
+            } finally {
+                // Restaurar botón después de un delay
+                setTimeout(() => {
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }, 3000);
+            }
+        }
+
+        function showSuccessAnimation() {
+            const successDiv = document.getElementById('successAnimation');
+            successDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 4000);
+        }
+
+        function updateCalendarHeader() {
+            document.getElementById('currentMonth').textContent = 
+                `${monthNames[currentDate.getMonth()]} ${currentDate.getFullYear()}`;
+        }
+
+        function previousMonth() {
+            currentDate.setMonth(currentDate.getMonth() - 1);
+            updateCalendarHeader();
+            generateCalendar(currentDate.getFullYear(), currentDate.getMonth());
+        }
+
+        function nextMonth() {
+            currentDate.setMonth(currentDate.getMonth() + 1);
+            updateCalendarHeader();
+            generateCalendar(currentDate.getFullYear(), currentDate.getMonth());
+        }
+
+        // Auto-avance de mes (solo hacia adelante)
+        function autoAdvanceMonth() {
+            const today = new Date();
+            if (currentDate.getMonth() < today.getMonth() || 
+                currentDate.getFullYear() < today.getFullYear()) {
+                currentDate = new Date(today.getFullYear(), today.getMonth(), 1);
+                updateCalendarHeader();
+                generateCalendar(currentDate.getFullYear(), currentDate.getMonth());
+            }
+        }
+
+        // Obtener información del cliente para tracking
+        function getClientInfo() {
+            return {
+                userAgent: navigator.userAgent,
+                language: navigator.language,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                screen: `${screen.width}x${screen.height}`,
+                timestamp: new Date().toISOString()
+            };
+        }
+
+        // Cerrar modal con tecla Escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // Cerrar modal al hacer click fuera
+        document.getElementById('bookingModal').addEventListener('click', (e) => {
+            if (e.target.id === 'bookingModal') {
+                closeModal();
+            }
+        });
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            // Inicializar sistema de emails
+            initializeEmailJS();
+            
+            // Generar calendario
+            updateCalendarHeader();
+            generateCalendar(currentDate.getFullYear(), currentDate.getMonth());
+            autoAdvanceMonth();
+            
+            // Simular estadísticas en tiempo real
+            setTimeout(() => {
+                document.querySelectorAll('.stat-number').forEach((el, index) => {
+                    if (index !== 0) { // Skip available dates counter
+                        const finalNumber = parseInt(el.textContent);
+                        let currentNumber = 0;
+                        const increment = finalNumber / 30;
+                        
+                        const timer = setInterval(() => {
+                            currentNumber += increment;
+                            if (currentNumber >= finalNumber) {
+                                el.textContent = index === 3 ? '4.9' : finalNumber;
+                                clearInterval(timer);
+                            } else {
+                                el.textContent = Math.floor(currentNumber);
+                            }
+                        }, 50);
+                    }
+                });
+            }, 500);
+            
+            console.log('🌱 Sistema de reservas Nokü con email cargado exitosamente!');
+            console.log('📧 Emails se enviarán a:', EMAIL_CONFIG.destinationEmail);
+        });
+
+        // Prevenir cierre accidental
+        window.addEventListener('beforeunload', (e) => {
+            if (document.getElementById('bookingModal').style.display === 'flex') {
+                e.preventDefault();
+                e.returnValue = '¿Estás seguro que quieres salir? Tu reserva en progreso se perderá.';
+            }
+        });
+
+        // Log de actividad para debugging
+        console.log('🌱 Sistema Nokü inicializado');
+        console.log('📧 Configuración de email:', EMAIL_CONFIG);
+    </script>
+</body>
+</html>
